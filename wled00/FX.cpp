@@ -7587,14 +7587,31 @@ void mode_2DGEQ(void) { // By Will Tatam. Code reduction by Ewoud Wijma.
       ledColor = SEGMENT.color_from_palette(colorIndex, false, PALETTE_SOLID_WRAP, 0);
       SEGMENT.setPixelColorXY(x, rows-1 - y, ledColor);
     }
-    if (previousBarHeight[x] > 0)
-      SEGMENT.setPixelColorXY(x, rows - previousBarHeight[x], (SEGCOLOR(2) != BLACK) ? SEGCOLOR(2) : ledColor);
+    
+    // --- UPDATED PEAK LOGIC FOR NEWER WLED ---
+    if (previousBarHeight[x] > 0) {
+      uint32_t peakColor = SEGCOLOR(2); // Try to get the tertiary color first
+      
+      // If the tertiary color is BLACK (not set), calculate the palette color manually
+      if (peakColor == BLACK) {
+        unsigned peakColorIndex = band * 17; // Default horizontal color mapping
+        
+        if (SEGMENT.check1) { // If vertical color mapping is enabled
+          // Calculate the color based on the current falling height of the peak
+          peakColorIndex = map(previousBarHeight[x] - 1, 0, rows-1, 0, 255);
+        }
+        peakColor = SEGMENT.color_from_palette(peakColorIndex, false, PALETTE_SOLID_WRAP, 0);
+      }
+      
+      // Draw the peak with the guaranteed color
+      SEGMENT.setPixelColorXY(x, rows - previousBarHeight[x], peakColor);
+    }
+    // -----------------------------------------
 
     if (rippleTime && previousBarHeight[x]>0) previousBarHeight[x]--;    //delay/ripple effect
   }
 } // mode_2DGEQ()
 static const char _data_FX_MODE_2DGEQ[] PROGMEM = "GEQ@Fade speed,Ripple decay,# of bands,,Bin,Color bars;!,,Peaks;!;2f;c1=255,c2=64,pal=11,si=0,c3=0";
-
 
 /////////////////////////
 //  ** 2D Funky plank  //
